@@ -1,5 +1,18 @@
 # متجر حناين بوتيك
 
+## الروابط المنشورة
+- Firebase: https://hanayen-boutique.web.app
+- Netlify: https://hanayen-boutique.netlify.app
+- GitHub Pages: https://anwaralbasri.github.io/hanayen-boutique/
+- المستودع: https://github.com/anwaralbasri/hanayen-boutique
+
+## تحديث الموقع بعد أي تعديل
+```bash
+git add . && git commit -m "تحديث" && git push          # GitHub Pages يتحدث تلقائياً
+netlify deploy --prod --dir . --no-build                 # Netlify (المجلد مربوط بالموقع)
+firebase deploy --only hosting --project hanayen-boutique # Firebase
+```
+
 موقع متجر ثابت (HTML + CSS + JavaScript) — ما يحتاج سيرفر ولا قاعدة بيانات، ويشتغل على Firebase وNetlify وGitHub Pages.
 
 ## الملفات
