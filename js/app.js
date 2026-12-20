@@ -7,7 +7,7 @@
 
   const CATS = [
     { id: "perfume", name: "العطور" },
-    { id: "bakhoor", name: "الدخون والبخور" },
+    { id: "bakhoor", name: "البخور ومعطرات الجو" },
     { id: "musk",    name: "المسك" },
     { id: "sets",    name: "بكجات وهدايا" },
     { id: "makeup",  name: "المكياج" },
@@ -36,7 +36,7 @@
   };
   let cart = store.get("hanayen_cart", {});
   let favs = new Set(store.get("hanayen_favs", []));
-  const state = { cat: "all", q: "", sort: "default", price: "all", stock: false, shown: PAGE };
+  const state = { cat: "all", brand: "all", q: "", sort: "default", price: "all", stock: false, shown: PAGE };
 
   /* ===== Card ===== */
   function card(p) {
@@ -50,7 +50,7 @@
         <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.3 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.7 0 5.9 3.8 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>
       </button>
       <div class="card__body">
-        <span class="card__cat">${catName[p.c] || ""}</span>
+        <span class="card__cat">${p.b && p.b !== "ماركات أخرى" ? esc(p.b) : (catName[p.c] || "")}</span>
         <h3 class="card__name" data-open="${p.id}">${esc(p.n)}</h3>
         <div class="card__foot">
           <span class="price">${fmt(p.p)} <small>${CUR}</small></span>
@@ -65,12 +65,13 @@
   /* ===== Filtering ===== */
   const norm = s => s.toLowerCase()
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
-  ALL.forEach(p => p._s = norm(p.n + " " + (catName[p.c] || "")));
+  ALL.forEach(p => p._s = norm(p.n + " " + (catName[p.c] || "") + " " + (p.b || "")));
 
   function filtered() {
     let list = ALL;
     if (state.cat === "fav") list = list.filter(p => favs.has(p.id));
     else if (state.cat !== "all") list = list.filter(p => p.c === state.cat);
+    if (state.cat === "perfume" && state.brand !== "all") list = list.filter(p => p.b === state.brand);
     if (state.q) {
       const words = norm(state.q).split(" ");
       list = list.filter(p => words.every(w => p._s.includes(w)));
@@ -95,13 +96,22 @@
     $("#loadMore").hidden = state.shown >= list.length;
     $("#empty").hidden = list.length > 0;
     $("#shopTitle").textContent = state.cat === "all" ? "كل المنتجات" : state.cat === "fav" ? "المفضلة" : catName[state.cat];
-    $$(".chip").forEach(c => c.classList.toggle("active", c.dataset.cat === state.cat));
+    $$(".chip[data-cat]").forEach(c => c.classList.toggle("active", c.dataset.cat === state.cat));
+    $("#brands").hidden = state.cat !== "perfume";
+    $$(".chip[data-brand]").forEach(c => c.classList.toggle("active", c.dataset.brand === state.brand));
+    if (state.cat === "perfume" && state.brand !== "all") $("#shopTitle").textContent = "عطور " + state.brand;
   }
 
   function renderChips() {
     const counts = ALL.reduce((m, p) => (m[p.c] = (m[p.c] || 0) + 1, m), {});
     $("#chips").innerHTML = `<button class="chip" data-cat="all">الكل <small>${fmt(ALL.length)}</small></button>` +
       CATS.map(c => `<button class="chip" data-cat="${c.id}">${c.name} <small>${counts[c.id] || 0}</small></button>`).join("");
+    const bc = ALL.reduce((m, p) => (p.b && (m[p.b] = (m[p.b] || 0) + 1), m), {});
+    const OTHER = "ماركات أخرى";
+    const names = Object.keys(bc).filter(b => b !== OTHER).sort((a, b) => bc[b] - bc[a] || a.localeCompare(b, "ar"));
+    if (bc[OTHER]) names.push(OTHER);
+    $("#brands").innerHTML = `<span class="brands__label">الشركة</span><button class="chip chip--sm" data-brand="all">كل الشركات</button>` +
+      names.map(b => `<button class="chip chip--sm" data-brand="${esc(b)}">${esc(b)} <small>${bc[b]}</small></button>`).join("");
   }
 
   function renderCats() {
@@ -143,7 +153,7 @@
     $("#modalBody").innerHTML = `<div class="pd">
       <div class="pd__media"><img src="${img(p)}" alt="${esc(p.n)}" onerror="this.onerror=null;this.src='${placeholder(p.c)}'"></div>
       <div class="pd__info">
-        <span class="eyebrow">${catName[p.c]}</span>
+        <span class="eyebrow">${catName[p.c]}${p.b && p.b !== "ماركات أخرى" ? " · " + esc(p.b) : ""}</span>
         <h3>${esc(p.n)}</h3>
         <div class="pd__price">${fmt(p.p)} <small>${CUR}</small></div>
         <p class="pd__stock ${out ? "out" : ""}">الحالة: <b>${out ? "نفذت الكمية" : "متوفر"}</b></p>
@@ -237,7 +247,7 @@
 
   /* ===== Events ===== */
   document.addEventListener("click", e => {
-    const t = e.target.closest("[data-open],[data-add],[data-fav],[data-cat],[data-close],[data-dclose],[data-cq],[data-rm]");
+    const t = e.target.closest("[data-open],[data-add],[data-fav],[data-cat],[data-brand],[data-close],[data-dclose],[data-cq],[data-rm]");
     if (!t) return;
     if (t.dataset.add) return addToCart(t.dataset.add);
     if (t.dataset.fav) return toggleFav(t.dataset.fav);
@@ -252,8 +262,9 @@
     if (t.dataset.rm) { delete cart[t.dataset.rm]; saveCart(); return renderDrawer(); }
     if ("close" in t.dataset) return closeModal();
     if ("dclose" in t.dataset) return closeDrawer();
+    if (t.dataset.brand) { state.brand = t.dataset.brand; state.shown = PAGE; return render(); }
     if (t.dataset.cat) {
-      state.cat = t.dataset.cat; state.shown = PAGE; render();
+      state.cat = t.dataset.cat; state.brand = "all"; state.shown = PAGE; render();
       if (!t.classList.contains("chip")) $("#shop").scrollIntoView({ behavior: "smooth" });
     }
   });

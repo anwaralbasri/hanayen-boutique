@@ -289,3 +289,9 @@ select:focus{border-color:var(--rose)}
   .wa-float{width:52px;height:52px;bottom:16px;right:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+/* brand filter row */
+.brands{align-items:center;gap:.45rem;margin-top:-.4rem;padding:.7rem 0 .6rem;border-top:2px dotted var(--rose-light)}
+.brands[hidden]{display:none}
+.brands__label{font-family:var(--f-title);font-weight:700;font-size:.85rem;color:var(--ink);white-space:nowrap;margin-inline-end:.2rem}
+.chip--sm{padding:.38rem .9rem;font-size:.82rem;border:1px solid var(--rose-light)}
+.chip--sm.active{border-color:var(--ink)}
