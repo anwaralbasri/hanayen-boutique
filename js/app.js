@@ -23,7 +23,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const fmt = n => n.toLocaleString("en-US");
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  const img = p => p.img ? `images/products/p${p.id}.webp` : placeholder(p.c);
+  const img = p => p.img ? `images/products/p${p.id}.webp?v=2` : placeholder(p.c);
   function placeholder(c) {
     return "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='#F7F0E1'/><circle cx='100' cy='100' r='46' fill='none' stroke='#C98A8F' stroke-width='5' stroke-dasharray='0 13' stroke-linecap='round'/><text x='100' y='112' font-family='serif' font-size='34' text-anchor='middle' fill='#111'>HB</text></svg>`);
