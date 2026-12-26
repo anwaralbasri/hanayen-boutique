@@ -1,4 +1,4 @@
-import * as data from "./admin-data.js?v=1";
+import * as data from "./admin-data.js?v=2";
 
 const $ = s => document.querySelector(s);
 const fmt = n => n.toLocaleString("en-US");
@@ -11,7 +11,7 @@ const PAGE = 200;
 
 let orders = [], tab = "new", q = "", max = PAGE, stop = null, known = null, sound = false, audio = null;
 
-const show = id => ["boot", "login", "gate", "app"].forEach(k => { $("#" + k).hidden = k !== id; });
+const show = id => ["boot", "login", "reset", "gate", "app"].forEach(k => { $("#" + k).hidden = k !== id; });
 const say = (sel, text, ok) => { const el = $(sel); el.textContent = text; el.hidden = !text; el.classList.toggle("msg--ok", !!ok); };
 
 /* ===== الدخول ===== */
@@ -23,6 +23,8 @@ const ERR = {
   "auth/weak-password": "كلمة السر لازم 8 أحرف أو أكثر",
   "auth/password-does-not-meet-requirements": "كلمة السر ضعيفة، اختار وحدة أقوى",
   "auth/too-many-requests": "محاولات هواية، انتظر شوية وحاول مرة ثانية",
+  "auth/invalid-action-code": "الرابط منتهي أو مستخدم من قبل، اطلب رسالة جديدة",
+  "auth/expired-action-code": "الرابط منتهي، اطلب رسالة جديدة",
   "auth/network-request-failed": "ماكو اتصال بالإنترنت"
 };
 const errText = e => ERR[e.code] || "صار خطأ، حاول مرة ثانية";
@@ -70,17 +72,43 @@ async function enter(user) {
   show("gate");
 }
 let current = null;
+
+/* ===== روابط الإيميل (تأكيد الحساب وتغيير كلمة السر) تفتح هنا ===== */
+const link = new URLSearchParams(location.search);
+async function emailLink() {
+  const mode = link.get("mode"), code = link.get("oobCode");
+  if (!code) return;
+  history.replaceState(null, "", location.pathname);
+  if (mode === "verifyEmail") {
+    try { await data.confirmEmail(code); say("#loginMsg", "تأكد إيميلك، سجل دخول هسه", true); }
+    catch (x) { say("#loginMsg", errText(x)); say("#gateMsg", errText(x)); }
+  }
+  if (mode === "resetPassword") {
+    show("reset");
+    await new Promise(done => {
+      $("#resetForm").onsubmit = async e => {
+        e.preventDefault();
+        const p = $("#newPass").value;
+        if (p.length < 8) return say("#resetMsg", ERR["auth/weak-password"]);
+        $("#resetBtn").disabled = true;
+        try { await data.resetPassword(code, p); say("#loginMsg", "تغيرت كلمة السر، سجل دخول هسه", true); done(); }
+        catch (x) { say("#resetMsg", errText(x)); $("#resetBtn").disabled = false; }
+      };
+      $("#resetBack").onclick = done;
+    });
+  }
+}
 $("#gateCheck").onclick = async () => { $("#gateCheck").disabled = true; await enter(current); $("#gateCheck").disabled = false; };
 $("#gateResend").onclick = async () => {
   try { await data.resend(); say("#gateMsg", "انرسلت الرسالة", true); } catch (x) { say("#gateMsg", errText(x)); }
 };
-data.watchUser(u => {
+emailLink().then(() => data.watchUser(u => {
   current = u;
   if (u) return enter(u);
   if (stop) stop();
   stop = null; known = null; orders = []; $("#orders").innerHTML = ""; $("#stats").innerHTML = ""; document.title = "لوحة الطلبات | بوتيك حناين";
   show("login");
-});
+}));
 
 /* ===== الطلبات ===== */
 function listen() {

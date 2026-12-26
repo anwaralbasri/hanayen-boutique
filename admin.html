@@ -30,6 +30,16 @@
     </form>
   </main>
 
+  <main class="login" id="reset" hidden>
+    <form class="login__box" id="resetForm" novalidate>
+      <h1>كلمة سر جديدة</h1>
+      <label>كلمة السر الجديدة<input type="password" id="newPass" autocomplete="new-password" dir="ltr"></label>
+      <p class="msg" id="resetMsg" role="alert" hidden></p>
+      <button class="btn btn--ink" id="resetBtn">حفظ</button>
+      <div class="login__links"><button type="button" id="resetBack">رجوع لتسجيل الدخول</button></div>
+    </form>
+  </main>
+
   <main class="login" id="gate" hidden>
     <div class="login__box">
       <h1 id="gateTitle"></h1>
@@ -65,6 +75,6 @@
 
   <script src="js/config.js?v=3"></script>
   <script src="data/products.js?v=2"></script>
-  <script type="module" src="js/admin.js?v=1"></script>
+  <script type="module" src="js/admin.js?v=2"></script>
 </body>
 </html>

@@ -2,7 +2,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, sendPasswordResetEmail, signOut
+  sendEmailVerification, sendPasswordResetEmail, signOut,
+  applyActionCode, confirmPasswordReset
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 import {
   getFirestore, collection, query, orderBy, limit, onSnapshot, doc, getDoc, updateDoc, deleteDoc, serverTimestamp
@@ -20,6 +21,8 @@ export async function signup(e, p) {
 }
 export const resend = () => sendEmailVerification(auth.currentUser);
 export const forgot = e => sendPasswordResetEmail(auth, e);
+export const confirmEmail = code => applyActionCode(auth, code);
+export const resetPassword = (code, p) => confirmPasswordReset(auth, code, p);
 export const logout = () => signOut(auth);
 
 // يرجع: "admin" أو "unverified" أو "denied"
