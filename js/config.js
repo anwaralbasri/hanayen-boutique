@@ -7,5 +7,12 @@ window.STORE_CONFIG = {
   phoneDisplay: "0785 750 0005",
   instagram: "https://instagram.com/",
   address: "العراق",
-  currency: "د.ع"
+  currency: "د.ع",
+  // ربط الطلبات بلوحة التحكم (admin.html) — هاي معلومات عامة مو سرية، الحماية بملف firestore.rules
+  firebase: {
+    apiKey: "AIzaSyBjC-h0aHgtpF2D8F-TlGPCYR6G1omlLuE",
+    authDomain: "hanayen-boutique.firebaseapp.com",
+    projectId: "hanayen-boutique",
+    appId: "1:792242905698:web:09d8af5fd57e74c2aca73b"
+  }
 };

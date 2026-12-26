@@ -205,6 +205,7 @@
 
   function renderDrawer() {
     const list = $("#drawerList"), foot = $("#drawerFoot");
+    if (drawerMode === "checkout") return renderCheckout();
     if (drawerMode === "fav") {
       $("#drawerTitle").textContent = "المفضلة";
       const items = [...favs].map(id => byId.get(id)).filter(Boolean);
@@ -234,12 +235,109 @@
       </div></div>`).join("");
     const total = items.reduce((s, { p, n }) => s + p.p * n, 0);
     foot.innerHTML = `<div class="total"><span>المجموع</span><span>${fmt(total)} ${CUR}</span></div>
-      <button class="btn btn--ink btn--block" id="checkout">إرسال الطلب عبر واتساب</button>`;
-    $("#checkout").onclick = () => {
-      const lines = items.map(({ p, n }, i) => `${i + 1}. ${p.n} × ${n} = ${fmt(p.p * n)} ${CUR}`);
-      const msg = `هلا ${CFG.name || "بوتيك حناين"}\nأريد أطلب:\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(total)} ${CUR}`;
-      window.open(`https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      <button class="btn btn--ink btn--block" id="checkout">إتمام الطلب</button>`;
+    $("#checkout").onclick = () => openDrawer("checkout");
+  }
+
+  /* ===== Checkout ===== */
+  const PROVINCES = ["بغداد", "البصرة", "نينوى", "أربيل", "السليمانية", "دهوك", "كركوك", "الأنبار", "بابل", "كربلاء", "النجف", "القادسية", "المثنى", "ذي قار", "ميسان", "واسط", "ديالى", "صلاح الدين", "حلبجة"];
+  const cartItems = () => Object.entries(cart).map(([id, n]) => ({ p: byId.get(+id), n })).filter(x => x.p);
+  const latinDigits = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  function cleanPhone(s) {
+    const d = latinDigits(s).replace(/\D/g, "").replace(/^(00)?964/, "");
+    return d.startsWith("0") ? d : "0" + d;
+  }
+  function newOrderId() {
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    return "HB-" + [...crypto.getRandomValues(new Uint8Array(8))].map(b => abc[b % 32]).join("");
+  }
+  function waOrderUrl(items, total, o) {
+    const lines = items.map(({ p, n }, i) => `${i + 1}. ${p.n} × ${n} = ${fmt(p.p * n)} ${CUR}`);
+    const who = o ? `\n\nالاسم: ${o.name}\nالموبايل: ${o.phone}\nالعنوان: ${o.province} - ${o.address}${o.note ? "\nملاحظة: " + o.note : ""}` : "";
+    const msg = `هلا ${CFG.name || "بوتيك حناين"}\nأريد أطلب${o && o.id ? ` (رقم الطلب ${o.id})` : ""}:\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(total)} ${CUR}${who}`;
+    return `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(msg)}`;
+  }
+
+  // يحفظ الطلب بقاعدة البيانات حتى يطلع بلوحة التحكم
+  let attempt = null; // نفس رقم الطلب إذا انعادت المحاولة، حتى ما يتكرر الطلب
+  async function saveOrder(order) {
+    const key = JSON.stringify(order);
+    if (!attempt || attempt.key !== key) attempt = { key, id: newOrderId(), unsure: false };
+    const { projectId, apiKey } = CFG.firebase;
+    const root = `projects/${projectId}/databases/(default)/documents`;
+    const fields = Object.fromEntries(Object.entries({ ...order, status: "new" })
+      .map(([k, v]) => [k, typeof v === "number" ? { integerValue: String(v) } : { stringValue: v }]));
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    let res;
+    try {
+      res = await fetch(`https://firestore.googleapis.com/v1/${root}:commit?key=${apiKey}`, {
+        method: "POST", keepalive: true, signal: ctl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: [{
+          update: { name: `${root}/orders/${attempt.id}`, fields },
+          updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }],
+          currentDocument: { exists: false }
+        }] })
+      });
+    } catch (e) { attempt.unsure = true; throw e; }
+    finally { clearTimeout(timer); }
+    // إذا المحاولة السابقة انقطعت بعد ما وصلت، السيرفر يرفض التكرار، يعني الطلب محفوظ
+    if (!res.ok && !(attempt.unsure && (res.status === 409 || res.status === 403))) throw new Error("save " + res.status);
+    const id = attempt.id; attempt = null; return id;
+  }
+
+  function renderCheckout() {
+    const list = $("#drawerList"), foot = $("#drawerFoot");
+    const items = cartItems();
+    if (!items.length) return openDrawer("cart");
+    const total = items.reduce((s, { p, n }) => s + p.p * n, 0);
+    const c = store.get("hanayen_customer", {});
+    $("#drawerTitle").textContent = "معلومات التوصيل";
+    list.innerHTML = `<form class="cform" id="cform" novalidate>
+      <label>الاسم<input name="name" maxlength="60" autocomplete="name" value="${esc(c.name || "")}"></label>
+      <label>رقم الموبايل<input name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="07XX XXX XXXX" value="${esc(c.phone || "")}"></label>
+      <label>المحافظة<select name="province"><option value="">اختاري المحافظة</option>${PROVINCES.map(p => `<option ${p === c.province ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+      <label>العنوان<input name="address" maxlength="200" autocomplete="street-address" placeholder="المنطقة، أقرب نقطة دالة" value="${esc(c.address || "")}"></label>
+      <label>ملاحظة (اختياري)<textarea name="note" maxlength="300" rows="2"></textarea></label>
+      <p class="cform__err" id="cErr" role="alert" hidden></p>
+    </form>`;
+    foot.innerHTML = `<div class="total"><span>المجموع</span><span>${fmt(total)} ${CUR}</span></div>
+      <button class="btn btn--ink btn--block" id="sendOrder" type="submit" form="cform">تأكيد الطلب</button>
+      <button class="btn btn--ghost btn--block" id="backCart" type="button">رجوع للسلة</button>`;
+    $("#backCart").onclick = () => openDrawer("cart");
+    const form = $("#cform"), err = $("#cErr"), btn = $("#sendOrder");
+    const fail = (msg, field) => { err.textContent = msg; err.hidden = false; if (field) form.elements[field].focus(); };
+    let busy = false;
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (busy) return;
+      err.hidden = true;
+      const v = k => form.elements[k].value.trim();
+      const order = { name: v("name"), phone: cleanPhone(v("phone")), province: v("province"), address: v("address"), note: v("note") };
+      if (order.name.length < 2) return fail("اكتبي الاسم", "name");
+      if (!/^07\d{9}$/.test(order.phone)) return fail("رقم الموبايل لازم يكون 11 رقم ويبدي بـ 07", "phone");
+      if (!order.province) return fail("اختاري المحافظة", "province");
+      if (order.address.length < 3) return fail("اكتبي العنوان", "address");
+      store.set("hanayen_customer", { name: order.name, phone: order.phone, province: order.province, address: order.address });
+      busy = true; btn.disabled = true; btn.textContent = "جاري الإرسال...";
+      try {
+        const id = await saveOrder({ ...order, items: items.map(({ p, n }) => `${p.id}:${n}:${p.p}`).join(","), total });
+        cart = {}; saveCart();
+        renderDone(id, waOrderUrl(items, total, { ...order, id }));
+      } catch {
+        busy = false; btn.disabled = false; btn.textContent = "إعادة المحاولة";
+        fail("ما انحفظ الطلب، تأكدي من الإنترنت وحاولي مرة ثانية، أو أرسليه بالواتساب:");
+        err.insertAdjacentHTML("beforeend", ` <a href="${esc(waOrderUrl(items, total, order))}" target="_blank" rel="noopener">إرسال بالواتساب</a>`);
+      }
     };
+  }
+
+  function renderDone(id, url) {
+    drawerMode = "done";
+    $("#drawerTitle").textContent = "وصل طلبچ";
+    $("#drawerList").innerHTML = `<div class="cdone"><b>شكراً إلچ</b><p>رقم الطلب</p><strong class="ltr">${id}</strong><p>راح نتواصل وياچ لتأكيد الطلب والتوصيل.</p></div>`;
+    $("#drawerFoot").innerHTML = `<a class="btn btn--ink btn--block" href="${esc(url)}" target="_blank" rel="noopener">أرسلي نسخة بالواتساب</a>
+      <button class="btn btn--ghost btn--block" data-dclose>رجوع للمتجر</button>`;
   }
 
   let toastT;

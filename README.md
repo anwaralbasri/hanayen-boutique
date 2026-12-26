@@ -53,3 +53,10 @@ git push -u origin main
 
 ## تغيير صورة منتج
 بدّل الملف `images/products/p{رقم المنتج}.webp` بصورة جديدة بنفس الاسم.
+
+## لوحة الطلبات
+
+`admin.html` — الطلبات تنحفظ بـ Firestore (مجموعة `orders`) وتطلع باللوحة مباشرة.
+
+- لإضافة مدير: Firebase Console ← Firestore ← مجموعة `admins` ← مستند جديد، الـ ID مالته هو الإيميل بحروف صغيرة. بعدها الشخص يفتح `admin.html` ويختار "أول مرة؟ سوّي حساب" ويأكد إيميله.
+- قواعد الحماية بملف `firestore.rules`، وترفع بـ `firebase deploy --only firestore`.

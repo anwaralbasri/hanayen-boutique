@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // المدير: حساب إيميله مؤكد وموجود بقائمة admins (تنضاف من Firebase Console فقط)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+
+    function text(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function validOrder(o) {
+      return o.keys().hasOnly(['name', 'phone', 'province', 'address', 'note', 'items', 'total', 'status', 'createdAt'])
+        && o.keys().hasAll(['name', 'phone', 'province', 'address', 'note', 'items', 'total', 'status', 'createdAt'])
+        && text(o.name, 2, 60)
+        && o.phone is string && o.phone.matches('^07[0-9]{9}$')
+        && text(o.province, 2, 30)
+        && text(o.address, 3, 200)
+        && text(o.note, 0, 300)
+        // id:الكمية:السعر مفصولة بفوارز
+        && text(o.items, 5, 1200)
+        && o.items.matches('^[0-9]{1,5}:[0-9]{1,3}:[0-9]{1,8}(,[0-9]{1,5}:[0-9]{1,3}:[0-9]{1,8})*$')
+        && o.total is int && o.total > 0 && o.total < 100000000
+        && o.status == 'new'
+        && o.createdAt == request.time;
+    }
+
+    match /orders/{id} {
+      allow create: if id.matches('^HB-[A-Z0-9]{8}$') && validOrder(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])
+        && request.resource.data.status in ['new', 'preparing', 'shipping', 'done', 'cancelled']
+        && text(request.resource.data.get('adminNote', ''), 0, 500);
+    }
+
+    match /admins/{email} {
+      allow get: if request.auth != null && request.auth.token.email == email;
+    }
+  }
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>لوحة الطلبات | بوتيك حناين</title>
+  <link rel="icon" href="images/brand/icon-32.png">
+  <link rel="apple-touch-icon" href="images/brand/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=Cairo:wght@500;600;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css?v=1">
+</head>
+<body>
+  <p class="boot" id="boot">جاري التحميل...</p>
+
+  <main class="login" id="login" hidden>
+    <form class="login__box" id="loginForm" novalidate>
+      <img src="images/brand/logo-h-ink.png" alt="Hanayen Boutique" height="56">
+      <h1 id="loginTitle">دخول لوحة الطلبات</h1>
+      <label>الإيميل<input type="email" id="email" autocomplete="username" dir="ltr"></label>
+      <label>كلمة السر<input type="password" id="password" autocomplete="current-password" dir="ltr"></label>
+      <p class="msg" id="loginMsg" role="alert" hidden></p>
+      <button class="btn btn--ink" id="loginBtn">دخول</button>
+      <div class="login__links">
+        <button type="button" id="modeBtn">أول مرة؟ سوّي حساب</button>
+        <button type="button" id="forgotBtn">نسيت كلمة السر</button>
+      </div>
+    </form>
+  </main>
+
+  <main class="login" id="gate" hidden>
+    <div class="login__box">
+      <h1 id="gateTitle"></h1>
+      <p id="gateText"></p>
+      <p class="msg" id="gateMsg" role="status" hidden></p>
+      <button class="btn btn--ink" id="gateCheck">تحقق مرة ثانية</button>
+      <div class="login__links">
+        <button type="button" id="gateResend">إعادة إرسال رسالة التأكيد</button>
+        <button type="button" data-logout>خروج</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="app" hidden>
+    <header class="top">
+      <img src="images/brand/logo-h-ink.png" alt="Hanayen Boutique" height="44">
+      <div class="top__actions">
+        <button class="btn btn--sm" id="soundBtn" aria-pressed="false">تفعيل صوت التنبيه</button>
+        <button class="btn btn--sm" data-logout>خروج</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <p class="msg" id="appMsg" role="alert" hidden></p>
+      <dl class="stats" id="stats"></dl>
+      <div class="tools">
+        <div class="tabs" id="tabs"></div>
+        <input type="search" id="search" placeholder="ابحث بالاسم أو الموبايل أو رقم الطلب" aria-label="بحث بالطلبات">
+      </div>
+      <div class="orders" id="orders"></div>
+      <button class="btn more" id="more" hidden>عرض طلبات أقدم</button>
+    </main>
+  </div>
+
+  <script src="js/config.js?v=3"></script>
+  <script src="data/products.js?v=2"></script>
+  <script type="module" src="js/admin.js?v=1"></script>
+</body>
+</html>

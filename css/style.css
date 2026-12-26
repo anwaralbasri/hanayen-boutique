@@ -295,3 +295,16 @@ select:focus{border-color:var(--rose)}
 .brands__label{font-family:var(--f-title);font-weight:700;font-size:.85rem;color:var(--ink);white-space:nowrap;margin-inline-end:.2rem}
 .chip--sm{padding:.38rem .9rem;font-size:.82rem;border:1px solid var(--rose-light)}
 .chip--sm.active{border-color:var(--ink)}
+
+/* ===== Checkout ===== */
+.cform{display:grid;gap:1rem}
+.cform label{display:grid;gap:.35rem;font-weight:700;font-size:.95rem}
+.cform input,.cform select,.cform textarea{width:100%;font:inherit;font-weight:500;font-size:1rem;color:var(--ink);background:var(--white);border:1.5px solid var(--line);border-radius:14px;padding:.75rem 1rem;resize:vertical}
+.cform input[type=tel]{direction:ltr;text-align:right}
+.cform :is(input,select,textarea):focus{outline:2px solid var(--rose);outline-offset:1px}
+.cform__err{color:var(--rose-deep);font-weight:700}
+.cform__err a{text-decoration:underline}
+.cdone{text-align:center;padding:2.5rem 0;display:grid;gap:.6rem}
+.cdone b{font-family:var(--f-title);font-size:1.5rem}
+.cdone strong{font-family:var(--f-latin-s);font-size:1.5rem;letter-spacing:.06em}
+.cdone p{color:var(--muted)}
