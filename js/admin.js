@@ -74,13 +74,11 @@ async function enter(user) {
 let current = null;
 
 /* ===== روابط الإيميل (تأكيد الحساب وتغيير كلمة السر) تفتح هنا ===== */
-const link = new URLSearchParams(location.search);
-async function emailLink() {
+async function emailLink(link) {
   const mode = link.get("mode"), code = link.get("oobCode");
   if (!code) return;
-  history.replaceState(null, "", location.pathname);
   if (mode === "verifyEmail") {
-    try { await data.confirmEmail(code); say("#loginMsg", "تأكد إيميلك، سجل دخول هسه", true); }
+    try { await data.confirmEmail(code); say("#loginMsg", "تأكد إيميلك، سجل دخول هسه", true); say("#gateMsg", ""); if (current) await enter(current); }
     catch (x) { say("#loginMsg", errText(x)); say("#gateMsg", errText(x)); }
   }
   if (mode === "resetPassword") {
@@ -102,7 +100,24 @@ $("#gateCheck").onclick = async () => { $("#gateCheck").disabled = true; await e
 $("#gateResend").onclick = async () => {
   try { await data.resend(); say("#gateMsg", "انرسلت الرسالة", true); } catch (x) { say("#gateMsg", errText(x)); }
 };
-emailLink().then(() => data.watchUser(u => {
+// رابط ملصوق من الإيميل، حتى لو Gmail لافّه برابط google.com/url
+function parseLink(s) {
+  for (let i = 0; i < 3 && !/[?&]oobCode=/.test(s); i++) { try { s = decodeURIComponent(s); } catch { break; } }
+  const pick = k => (s.match(new RegExp("[?&]" + k + "=([\\w-]+)")) || [])[1] || "";
+  return new URLSearchParams({ mode: pick("mode"), oobCode: pick("oobCode") });
+}
+document.querySelectorAll("[data-paste]").forEach(i => i.oninput = async () => {
+  if (!i.value.trim()) return;
+  const link = parseLink(i.value), where = current ? "#gateMsg" : "#loginMsg";
+  if (!link.get("oobCode")) return say(where, "هذا مو رابط التأكيد، انسخ الرابط كامل من الرسالة");
+  i.value = ""; say(where, "جاري التأكيد...", true);
+  await emailLink(link);
+  if (!$("#reset").hidden) show(current ? "gate" : "login");
+});
+
+const startLink = new URLSearchParams(location.search);
+if (startLink.get("oobCode")) history.replaceState(null, "", location.pathname);
+emailLink(startLink).then(() => data.watchUser(u => {
   current = u;
   if (u) return enter(u);
   if (stop) stop();

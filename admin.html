@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=Cairo:wght@500;600;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=1">
+  <link rel="stylesheet" href="css/admin.css?v=2">
 </head>
 <body>
   <p class="boot" id="boot">جاري التحميل...</p>
@@ -27,6 +27,8 @@
         <button type="button" id="modeBtn">أول مرة؟ سوّي حساب</button>
         <button type="button" id="forgotBtn">نسيت كلمة السر</button>
       </div>
+      <details class="paste"><summary>الرابط بالإيميل ما يفتح؟</summary>
+        <label>انسخ الرابط من الرسالة والصقه هنا<input type="url" data-paste dir="ltr" autocomplete="off"></label></details>
     </form>
   </main>
 
@@ -45,6 +47,8 @@
       <h1 id="gateTitle"></h1>
       <p id="gateText"></p>
       <p class="msg" id="gateMsg" role="status" hidden></p>
+      <details class="paste"><summary>الرابط بالإيميل ما يفتح؟</summary>
+        <label>انسخ الرابط من الرسالة والصقه هنا<input type="url" data-paste dir="ltr" autocomplete="off"></label></details>
       <button class="btn btn--ink" id="gateCheck">تحقق مرة ثانية</button>
       <div class="login__links">
         <button type="button" id="gateResend">إعادة إرسال رسالة التأكيد</button>
@@ -75,6 +79,6 @@
 
   <script src="js/config.js?v=3"></script>
   <script src="data/products.js?v=2"></script>
-  <script type="module" src="js/admin.js?v=2"></script>
+  <script type="module" src="js/admin.js?v=3"></script>
 </body>
 </html>

@@ -83,3 +83,5 @@ input,select{width:100%;min-height:44px;padding:.5rem .9rem;background:var(--whi
   .top>img{height:34px}
   .btn--sm{padding:.3rem .7rem;font-size:.82rem}
 }
+.paste summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--rose-deep);text-decoration:underline}
+.paste label{display:grid;gap:.3rem;font-weight:700}
