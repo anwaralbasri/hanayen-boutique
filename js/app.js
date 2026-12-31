@@ -38,13 +38,18 @@
   let favs = new Set(store.get("hanayen_favs", []));
   const state = { cat: "all", brand: "all", q: "", sort: "default", price: "all", stock: false, shown: PAGE };
 
+  /* منتج "ask": ما إله سعر محدد، الزبونة تسأل عنه بالواتساب */
+  const askUrl = p => `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(`هلا ${CFG.name || "بوتيك حناين"}\nأريد أسأل عن سعر وتوفر: ${p.n} (رقم ${p.id})`)}`;
+  const askBtn = p => `<a class="add-btn" href="${esc(askUrl(p))}" target="_blank" rel="noopener" aria-label="اسألي عن السعر بالواتساب"><svg viewBox="0 0 24 24"><path d="M4 20l1.4-4.2A8 8 0 1 1 8.5 18.7z"/></svg></a>`;
+  const priceHtml = p => p.ask ? `<span class="price price--ask">السعر عند الطلب</span>` : `<span class="price">${fmt(p.p)} <small>${CUR}</small></span>`;
+
   /* ===== Card ===== */
   function card(p) {
-    const out = p.q <= 0;
+    const out = !p.ask && p.q <= 0;
     return `<article class="card" data-id="${p.id}">
       <div class="card__media" data-open="${p.id}">
         <img src="${img(p)}" alt="${esc(p.n)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${placeholder(p.c)}'">
-        ${out ? `<span class="card__tag card__tag--out">نفذت الكمية</span>` : (p.q <= 2 ? `<span class="card__tag">آخر ${p.q} قطع</span>` : "")}
+        ${out ? `<span class="card__tag card__tag--out">نفذت الكمية</span>` : (!p.ask && p.q <= 2 ? `<span class="card__tag">آخر ${p.q} قطع</span>` : "")}
       </div>
       <button class="card__fav ${favs.has(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="مفضلة">
         <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.3 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.7 0 5.9 3.8 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>
@@ -53,10 +58,10 @@
         <span class="card__cat">${p.b && p.b !== "ماركات أخرى" ? esc(p.b) : (catName[p.c] || "")}</span>
         <h3 class="card__name" data-open="${p.id}">${esc(p.n)}</h3>
         <div class="card__foot">
-          <span class="price">${fmt(p.p)} <small>${CUR}</small></span>
-          <button class="add-btn" data-add="${p.id}" ${out ? "disabled" : ""} aria-label="أضف للسلة">
+          ${priceHtml(p)}
+          ${p.ask ? askBtn(p) : `<button class="add-btn" data-add="${p.id}" ${out ? "disabled" : ""} aria-label="أضف للسلة">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
+          </button>`}
         </div>
       </div>
     </article>`;
@@ -67,25 +72,28 @@
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
   ALL.forEach(p => p._s = norm(p.n + " " + (catName[p.c] || "") + " " + (p.b || "")));
 
+  const BRANDED = ["perfume", "sets"]; // الأقسام اللي بيها فلتر الشركات
+  const rank = p => p.q > 0 ? 0 : p.ask ? 1 : 2; // المتوفر، بعدين السعر عند الطلب، بعدين النافذ
+
   function filtered() {
     let list = ALL;
     if (state.cat === "fav") list = list.filter(p => favs.has(p.id));
     else if (state.cat !== "all") list = list.filter(p => p.c === state.cat);
-    if (state.cat === "perfume" && state.brand !== "all") list = list.filter(p => p.b === state.brand);
+    if (BRANDED.includes(state.cat) && state.brand !== "all") list = list.filter(p => p.b === state.brand);
     if (state.q) {
       const words = norm(state.q).split(" ");
       list = list.filter(p => words.every(w => p._s.includes(w)));
     }
     if (state.price !== "all") {
       const [a, b] = state.price.split("-").map(Number);
-      list = list.filter(p => p.p >= a && p.p < b);
+      list = list.filter(p => !p.ask && p.p >= a && p.p < b);
     }
     if (state.stock) list = list.filter(p => p.q > 0);
     list = [...list];
-    if (state.sort === "price-asc") list.sort((a, b) => a.p - b.p);
+    if (state.sort === "price-asc") list.sort((a, b) => (a.ask || 0) - (b.ask || 0) || a.p - b.p);
     else if (state.sort === "price-desc") list.sort((a, b) => b.p - a.p);
     else if (state.sort === "name") list.sort((a, b) => a.n.localeCompare(b.n, "ar"));
-    else list.sort((a, b) => (b.q > 0) - (a.q > 0) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
+    else list.sort((a, b) => rank(a) - rank(b) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
     return list;
   }
 
@@ -97,16 +105,23 @@
     $("#empty").hidden = list.length > 0;
     $("#shopTitle").textContent = state.cat === "all" ? "كل المنتجات" : state.cat === "fav" ? "المفضلة" : catName[state.cat];
     $$(".chip[data-cat]").forEach(c => c.classList.toggle("active", c.dataset.cat === state.cat));
-    $("#brands").hidden = state.cat !== "perfume";
+    $("#brands").hidden = !BRANDED.includes(state.cat);
+    if (BRANDED.includes(state.cat)) renderBrands();
     $$(".chip[data-brand]").forEach(c => c.classList.toggle("active", c.dataset.brand === state.brand));
-    if (state.cat === "perfume" && state.brand !== "all") $("#shopTitle").textContent = "عطور " + state.brand;
+    if (BRANDED.includes(state.cat) && state.brand !== "all") $("#shopTitle").textContent = (state.cat === "sets" ? "بكجات " : "عطور ") + state.brand;
   }
 
   function renderChips() {
     const counts = ALL.reduce((m, p) => (m[p.c] = (m[p.c] || 0) + 1, m), {});
     $("#chips").innerHTML = `<button class="chip" data-cat="all">الكل <small>${fmt(ALL.length)}</small></button>` +
       CATS.map(c => `<button class="chip" data-cat="${c.id}">${c.name} <small>${counts[c.id] || 0}</small></button>`).join("");
-    const bc = ALL.reduce((m, p) => (p.b && (m[p.b] = (m[p.b] || 0) + 1), m), {});
+  }
+
+  let brandsFor = "";
+  function renderBrands() {
+    if (brandsFor === state.cat) return;
+    brandsFor = state.cat;
+    const bc = ALL.filter(p => p.c === state.cat).reduce((m, p) => (p.b && (m[p.b] = (m[p.b] || 0) + 1), m), {});
     const OTHER = "ماركات أخرى";
     const names = Object.keys(bc).filter(b => b !== OTHER).sort((a, b) => bc[b] - bc[a] || a.localeCompare(b, "ar"));
     if (bc[OTHER]) names.push(OTHER);
@@ -149,17 +164,18 @@
   function openProduct(id) {
     const p = byId.get(+id); if (!p) return;
     let qty = 1;
-    const out = p.q <= 0;
+    const out = !p.ask && p.q <= 0;
     $("#modalBody").innerHTML = `<div class="pd">
       <div class="pd__media"><img src="${img(p)}" alt="${esc(p.n)}" onerror="this.onerror=null;this.src='${placeholder(p.c)}'"></div>
       <div class="pd__info">
         <span class="eyebrow">${catName[p.c]}${p.b && p.b !== "ماركات أخرى" ? " · " + esc(p.b) : ""}</span>
         <h3>${esc(p.n)}</h3>
-        <div class="pd__price">${fmt(p.p)} <small>${CUR}</small></div>
-        <p class="pd__stock ${out ? "out" : ""}">الحالة: <b>${out ? "نفذت الكمية" : "متوفر"}</b></p>
-        ${out ? "" : `<div class="qty"><button data-q="+">+</button><span id="pdQty">1</span><button data-q="-">−</button></div>`}
+        ${p.ask ? `<div class="pd__price pd__price--ask">السعر عند الطلب</div>
+        <p class="pd__stock">راسلينا بالواتساب ونخبرچ بالسعر والتوفر.</p>` : `<div class="pd__price">${fmt(p.p)} <small>${CUR}</small></div>
+        <p class="pd__stock ${out ? "out" : ""}">الحالة: <b>${out ? "نفذت الكمية" : "متوفر"}</b></p>`}
+        ${out || p.ask ? "" : `<div class="qty"><button data-q="+">+</button><span id="pdQty">1</span><button data-q="-">−</button></div>`}
         <div class="pd__actions">
-          <button class="btn btn--ink" id="pdAdd" ${out ? "disabled" : ""}>ضيفي للسلة</button>
+          ${p.ask ? `<a class="btn btn--ink" href="${esc(askUrl(p))}" target="_blank" rel="noopener">اسألي عن السعر</a>` : `<button class="btn btn--ink" id="pdAdd" ${out ? "disabled" : ""}>ضيفي للسلة</button>`}
           <button class="btn btn--ghost" id="pdFav">${favs.has(p.id) ? "♥ بالمفضلة" : "♡ للمفضلة"}</button>
         </div>
       </div></div>`;
@@ -167,7 +183,7 @@
       qty = Math.max(1, Math.min(p.q, qty + (b.dataset.q === "+" ? 1 : -1)));
       $("#pdQty").textContent = qty;
     });
-    $("#pdAdd").onclick = () => { addToCart(p.id, qty); closeModal(); };
+    if (!p.ask) $("#pdAdd").onclick = () => { addToCart(p.id, qty); closeModal(); };
     $("#pdFav").onclick = e => { toggleFav(p.id); e.target.textContent = favs.has(p.id) ? "♥ بالمفضلة" : "♡ للمفضلة"; };
     $("#modal").classList.add("open");
     document.body.style.overflow = "hidden";
@@ -211,9 +227,9 @@
       const items = [...favs].map(id => byId.get(id)).filter(Boolean);
       list.innerHTML = items.length ? items.map(p => `<div class="ditem">
         <img src="${img(p)}" alt="" onerror="this.onerror=null;this.src='${placeholder(p.c)}'">
-        <div><b>${esc(p.n)}</b><small>${fmt(p.p)} ${CUR}</small></div>
+        <div><b>${esc(p.n)}</b><small>${p.ask ? "السعر عند الطلب" : `${fmt(p.p)} ${CUR}`}</small></div>
         <div style="display:grid;gap:.4rem;justify-items:end">
-          <button class="add-btn" data-add="${p.id}" ${p.q <= 0 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          ${p.ask ? askBtn(p) : `<button class="add-btn" data-add="${p.id}" ${p.q <= 0 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}
           <button class="ditem__rm" data-fav="${p.id}">إزالة</button>
         </div></div>`).join("") : `<p class="drawer__empty">بعدچ ما ضفتي شي للمفضلة</p>`;
       foot.innerHTML = "";

@@ -167,6 +167,8 @@ select:focus{border-color:var(--rose)}
 .card__foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .price{font-weight:700;font-size:1.05rem;font-family:var(--f-latin-s)}
 .price small{font-family:var(--f-body);font-weight:500;color:var(--muted);font-size:.75rem}
+.price--ask{font-family:var(--f-body);font-size:.82rem;font-weight:600;color:var(--rose-deep)}
+.pd__price.pd__price--ask{font-family:var(--f-body);font-size:1.15rem;color:var(--rose-deep)}
 .add-btn{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--cream);transition:transform .3s var(--ease),background .3s}
 .add-btn:hover{transform:scale(1.08);background:var(--rose-deep)}
 .add-btn:disabled{opacity:.25;pointer-events:none}
