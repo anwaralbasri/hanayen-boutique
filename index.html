@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=Cairo:wght@500;600;700&family=Montserrat:wght@500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -54,6 +54,19 @@
   <!-- Hero -->
   <section class="hero" id="home">
     <img class="hero__mandala" src="images/brand/seal-ink.png" alt="" aria-hidden="true">
+    <!-- تهنئة راس السنة: تختفي وحدها بعد تاريخ offerEnds بملف js/config.js -->
+    <div class="container ny" id="newYear">
+      <div class="ny__box">
+        <span class="ny__dots" aria-hidden="true"></span>
+        <div class="ny__text">
+          <span class="ny__year">Happy New Year 2027</span>
+          <h2>كل عام وإنتِ بخير</h2>
+          <p>بوتيك حناين يتمنالچ سنة حلوة مثلچ.</p>
+          <a class="btn ny__btn" id="nyLink" href="https://wa.me/9647857500005" target="_blank" rel="noopener">اسألي عن الخصومات</a>
+        </div>
+        <div class="ny__deal"><span>خصومات توصل لـ</span><strong>50%</strong><span>لنهاية كانون الثاني</span></div>
+      </div>
+    </div>
     <div class="container hero__inner">
       <div class="hero__content reveal">
         <span class="eyebrow">PERFUME · COSMETICS</span>
@@ -230,8 +243,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/config.js?v=3"></script>
+  <script src="js/config.js?v=4"></script>
   <script src="data/products.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

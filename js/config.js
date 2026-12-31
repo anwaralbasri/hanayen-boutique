@@ -8,6 +8,8 @@ window.STORE_CONFIG = {
   instagram: "https://instagram.com/",
   address: "العراق",
   currency: "د.ع",
+  // بهذا الوقت تختفي تهنئة راس السنة وإعلان الخصومات من بداية الصفحة
+  offerEnds: "2027-02-01T00:00:00+03:00",
   // ربط الطلبات بلوحة التحكم (admin.html) — هاي معلومات عامة مو سرية، الحماية بملف firestore.rules
   firebase: {
     apiKey: "AIzaSyBjC-h0aHgtpF2D8F-TlGPCYR6G1omlLuE",

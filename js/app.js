@@ -26,7 +26,7 @@
   const img = p => p.img ? `images/products/p${p.id}.webp?v=2` : placeholder(p.c);
   function placeholder(c) {
     return "data:image/svg+xml;utf8," + encodeURIComponent(
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='#F7F0E1'/><circle cx='100' cy='100' r='46' fill='none' stroke='#C98A8F' stroke-width='5' stroke-dasharray='0 13' stroke-linecap='round'/><text x='100' y='112' font-family='serif' font-size='34' text-anchor='middle' fill='#111'>HB</text></svg>`);
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='#F7F0E1'/><circle cx='100' cy='100' r='46' fill='none' stroke='#C98A8F' stroke-width='5' stroke-dasharray='0 13' stroke-linecap='round'/><text x='100' y='112' font-family='serif' font-size='34' text-anchor='middle' fill='#111'>HB</text></svg>`).replace(/'/g, "%27");
   }
 
   /* ===== State ===== */
@@ -409,6 +409,8 @@
   /* ===== Init ===== */
   $("#year").textContent = new Date().getFullYear();
   $("#waLink").href = $("#waFloat").href = `https://wa.me/${CFG.whatsapp}`;
+  if (!(Date.now() < Date.parse(CFG.offerEnds))) $("#newYear").remove();
+  else $("#nyLink").href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(`هلا ${CFG.name || "بوتيك حناين"}\nأريد أعرف خصومات راس السنة`)}`;
   $("#phoneText").textContent = CFG.phoneDisplay || CFG.whatsapp;
   $("#telLink").href = `tel:+${CFG.whatsapp}`;
   $("#igLink").href = CFG.instagram || "#";
